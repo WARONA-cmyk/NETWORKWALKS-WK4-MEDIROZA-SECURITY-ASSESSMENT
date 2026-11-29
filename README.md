@@ -11,33 +11,26 @@
 
 # Executive Summary
 
-This assessment was conducted as part of the NetworkWalks Cybersecurity Internship (Batch B083) and focused on evaluating the security posture of the Mediroza General Hospital web application. The engagement involved reconnaissance, authentication testing, patient portal analysis, protected document recovery, and information disclosure assessment.
+This project was conducted as part of the NetworkWalks Cybersecurity Internship (Batch B083). The objective was to assess the security posture of the Mediroza General Hospital web application through a black-box assessment approach.
 
-Directory enumeration identified several application resources, including administrative and restricted directories. Further analysis of the application's `robots.txt` file revealed additional paths associated with patient, staff, and legacy resources.
+The assessment included reconnaissance, web application enumeration, authentication testing, document recovery, and information disclosure analysis. Reconnaissance activities identified exposed application resources, server technologies, available services, and hidden directories. Further investigation resulted in access to a patient-related directory containing downloadable pathology reports.
 
-Authentication testing identified a potential weakness in the application's input validation controls which resulted in access to the patient portal. Within the portal, three encrypted pathology reports were discovered and downloaded for further analysis.
+Three encrypted PDF pathology reports were recovered and successfully opened after password recovery using PDFCrack and the RockYou wordlist. Verification of the recovered files completed the document recovery milestone.
 
-Password recovery techniques were successfully used against the protected PDF documents, allowing all three pathology reports to be opened and verified. This demonstrated that the document protection relied on weak passwords that could be recovered using commonly available wordlists.
-
-An additional finding involved a SQL database backup containing staff and shareholder information. The exposed data structures contained confidential organisational information that could present significant privacy and security risks if publicly accessible.
-
-Overall, the assessment highlighted concerns relating to authentication controls, document security, and the protection of sensitive organisational information. Recommendations focus on strengthening authentication mechanisms, improving access controls, enforcing stronger password policies, and securing database backups.
+The assessment highlighted weaknesses relating to authentication controls, directory exposure, weak document passwords, and the potential exposure of sensitive organisational information. Appropriate remediation recommendations have been provided throughout this report.
 
 ---
 
 # Assessment Objectives
 
-The primary objectives of this assessment were:
-
-- Identify accessible web application resources.
-- Perform reconnaissance against the target application.
-- Review publicly accessible application information.
-- Evaluate authentication behaviour.
-- Reach and analyse the patient portal.
-- Identify protected pathology reports.
-- Recover and verify encrypted PDF documents.
-- Investigate potential information disclosure issues.
-- Document findings and provide remediation recommendations.
+- Perform reconnaissance against the target domain.
+- Enumerate publicly accessible resources.
+- Identify application technologies and security controls.
+- Review robots.txt disclosures.
+- Assess authentication behaviour.
+- Discover protected patient documents.
+- Recover and verify encrypted PDF reports.
+- Document findings and security recommendations.
 
 ---
 
@@ -48,8 +41,8 @@ The primary objectives of this assessment were:
 | Organisation | Mediroza General Hospital |
 | Assessment Type | Black-Box |
 | Duration | 5 Days |
-| Target Domain | medirozahospital.com |
-| Assessment Areas | Reconnaissance, Authentication, Document Security, Information Disclosure |
+| Domain | medirozahospital.com |
+| Focus Areas | Reconnaissance, Authentication, Document Security |
 
 ---
 
@@ -58,142 +51,290 @@ The primary objectives of this assessment were:
 | Tool | Purpose |
 |--------|----------|
 | Kali Linux | Assessment Environment |
+| Nmap | Network Enumeration |
+| Whois | Domain Information Gathering |
+| NSLookup | DNS Enumeration |
 | Gobuster | Directory Enumeration |
-| Hydra | Authentication Testing |
+| Curl | Resource Inspection |
+| WAFW00F | WAF Detection |
+| WhatWeb | Technology Fingerprinting |
 | PDFCrack | PDF Password Recovery |
 | RockYou Wordlist | Password Recovery |
-| Web Browser | Application Analysis |
 | GitHub | Documentation |
 
 ---
 
 # Phase 1: Reconnaissance
 
-## Directory Enumeration
+## Nmap Enumeration
 
-Gobuster was used to identify accessible application resources.
+An Nmap scan was performed against the target domain to identify exposed services.
 
-### Screenshot
+### Evidence
 
-![Gobuster Enumeration](images/gobuster-results.png)
+![Nmap Scan](images/nmap-scan.png)
+
+### Command
+
+```bash
+nmap -sS medirozahospital.com
+```
+
+### Open Services Identified
+
+```text
+21/tcp   ftp
+26/tcp   rsftp
+53/tcp   domain
+80/tcp   http
+110/tcp  pop3
+143/tcp  imap
+443/tcp  https
+465/tcp  smtps
+587/tcp  submission
+993/tcp  imaps
+995/tcp  pop3s
+```
+
+### Observation
+
+Multiple internet-facing services were identified, providing valuable information about the target environment.
+
+---
+
+## Whois Enumeration
+
+Whois was used to gather publicly available domain registration information.
+
+### Evidence
+
+![Whois Lookup](images/whois-lookup.png)
+
+### Command
+
+```bash
+whois medirozahospital.com
+```
+
+### Findings
+
+- Registrar: NameCheap Inc.
+- Domain: MEDIROZAHOSPITAL.COM
+- DNS Hosting Provider Identified
+- Public DNS Records Available
+
+### Observation
+
+Whois information provided insight into ownership and DNS infrastructure.
+
+---
+
+## DNS Enumeration
+
+DNS information was gathered using NSLookup.
+
+### Evidence
+
+![NSLookup](images/nslookup-results.png)
+
+### Command
+
+```bash
+nslookup medirozahospital.com
+```
+
+### Result
+
+```text
+199.188.201.16
+```
+
+### Observation
+
+The target domain successfully resolved to a public IP address.
+
+---
+
+## robots.txt Analysis
+
+The robots.txt file revealed additional application paths.
+
+### Evidence
+
+![robots.txt](images/robots-txt.png)
+
+### Command
+
+```bash
+curl https://medirozahospital.com/robots.txt
+```
 
 ### Results
 
 ```text
-.git/       403
-.env        403
-/old/       301
-/staff/     301
-/robots.txt 200
-/wp-admin   200
+Disallow: /patient/
+Disallow: /staff/
+Disallow: /old/
+
+Sitemap:
+https://medirozahospital.com/sitemap.xml
 ```
-
-### Analysis
-
-| Resource | Status | Observation |
-|-----------|---------|-------------|
-| .git/ | 403 | Resource exists but access denied |
-| .env | 403 | Resource exists but access denied |
-| /old/ | 301 | Redirect detected |
-| /staff/ | 301 | Redirect detected |
-| /robots.txt | 200 | Successfully accessible |
-| /wp-admin | 200 | Successfully accessible |
-
-### Key Takeaway
-
-Reconnaissance revealed multiple application resources useful for further investigation.
-
----
-
-## robots.txt Review
-
-The robots.txt file disclosed additional application paths.
-
-### Screenshot
-
-![robots.txt](images/robots-txt.png)
-
-### Observed Entries
-
-```text
-/patient/
-/staff/
-/old/
-```
-
-### Analysis
-
-The disclosed paths provided insight into the application's structure and identified areas for further testing.
-
----
-
-# Phase 2: Authentication Assessment
-
-## Patient Portal Authentication Testing
-
-Authentication testing was performed against the patient portal login page.
-
-### Screenshot
-
-![Patient Login](images/login-page.png)
 
 ### Observation
 
-A specially crafted input produced a different response from the application, resulting in access to the patient portal.
+The disclosed paths provided useful information about application structure and potential areas for investigation.
 
-### Findings
+---
 
-- Authentication behaviour changed based on supplied input.
-- The response indicated potential weaknesses in input validation.
-- Access to the patient portal was obtained.
+## Web Application Firewall Detection
 
-### Screenshot
+WAFW00F was used to identify security technologies protecting the application.
 
-![Patient Portal Access](images/patient-portal.png)
+### Evidence
 
-### Security Impact
+![WAF Detection](images/waf-detection.png)
 
-Potential weaknesses in authentication controls can increase the risk of unauthorised access.
+### Command
+
+```bash
+wafw00f medirozahospital.com
+```
 
 ### Result
 
-✅ Patient Portal Access Achieved
+```text
+LiteSpeed (LiteSpeed Technologies)
+```
+
+### Observation
+
+The site was identified as being protected by LiteSpeed technologies.
+
+---
+
+## Technology Fingerprinting
+
+WhatWeb was used to identify web technologies and server information.
+
+### Evidence
+
+![WhatWeb](images/whatweb-scan.png)
+
+### Command
+
+```bash
+whatweb medirozahospital.com
+```
+
+### Findings
+
+```text
+LiteSpeed
+HTTP Server
+HTTPS Enabled
+Country: United States
+IP Address: 199.188.201.16
+```
+
+### Observation
+
+Technology fingerprinting revealed useful information regarding the server environment.
+
+---
+
+## Directory Enumeration
+
+Gobuster was used to discover hidden resources.
+
+### Evidence
+
+![Gobuster Scan](images/gobuster-scan.png)
+
+### Command
+
+```bash
+gobuster dir -u https://medirozahospital.com/ \
+-w /usr/share/seclists/Discovery/Web-Content/common.txt -k
+```
+
+### Findings
+
+```text
+.git/HEAD
+.env
+.git/logs/
+.hta
+.htaccess
+.htpasswd
+.git
+.svn/entries
+.git/index
+.git/config
+```
+
+### Observation
+
+Multiple directories and files associated with application configuration and source control e inspected manually.
+
+### Evidence
+
+images/patient-directory.png
+
+### Commands
+
+```bash
+curl -k https://medirozahospital.com/patient/
+```
+
+```bash
+curl -k https://medirozahospital.com/old/
+```
+
+### Findings
+
+```text
+reports/
+download.php
+error_log
+```
+
+### Observation
+
+A directory listing exposed files associated with patient reports and document downloads.
+
+### Outcome
+
+✅ Patient report location identified
+
+✅ Download functionality identified
+
+---
+
+# Phase 3: Patient Portal Assessment
+
+Authentication testing was performed against the patient portal.
+
+### Observation
+
+Authentication behaviour indicated a potential weakness in input validation which resulted in access to patient-related resources.
+
+### Outcome
+
+✅ Patient reports discovered
 
 ✅ Milestone 1 Completed
 
 ---
 
-# Phase 3: Patient Report Discovery
-
-After accessing the patient portal, a section titled **My Lab Reports** was identified.
-
-### Screenshot
-
-![My Lab Reports](images/my-lab-reports.png)
-
-### Observations
-
-- Three pathology ### Identified Reports
-
-| Report | Status |
-|-----------|----------|
-| Pathology Report 01 | Downloaded |
-| Pathology Report 02 | Downloaded |
-| Pathology Report 03 | Downloaded |
-
----
-
 # Phase 4: PDF Password Recovery
-
-## Password Recovery Process
 
 PDFCrack was used together with the RockYou wordlist to recover passwords protecting the pathology reports.
 
-### Screenshot
+### Evidence
 
 images/pdfcrack-results.png
 
-### Command Used
+### Command
 
 ```bash
 pdfcrack patient_report_2.pdf -w /usr/share/wordlists/rockyou.txt
@@ -205,9 +346,7 @@ pdfcrack patient_report_2.pdf -w /usr/share/wordlists/rockyou.txt
 found user-password: 'password'
 ```
 
----
-
-### Command Used
+### Command
 
 ```bash
 pdfcrack patient_report_3.pdf -w /usr/share/wordlists/rockyou.txt
@@ -219,29 +358,17 @@ pdfcrack patient_report_3.pdf -w /usr/share/wordlists/rockyou.txt
 found user-password: 'p@ssw0rd'
 ```
 
----
+### Observation
 
-## Assessment Outcome
-
-All protected PDF documents were successfully decrypted and opened.
-
-| Document | Status |
-|-----------|---------|
-| Pathology Report 01 | ✅ Opened |
-| Pathology Report 02 | ✅ Opened |
-| Pathology Report 03 | ✅ Opened |
-
-### Milestone Result
-
-✅ Milestone 2 Completed
+Weak passwords allowed successful recovery of protected PDF documents through dictionary-based attacks.
 
 ---
 
-# Verification of Recovered Reports
+# Phase 5: Recovered Document Verification
 
 ## Pathology Report 01
 
-### Screenshot
+### Evidence
 
 images/pathology-report-01.png
 
@@ -252,14 +379,16 @@ images/pathology-report-01.png
 | Haemoglobin | 11.4 | Low |
 | Ferritin | 9 | Low |
 | Vitamin D | 42 | Low |
-| TSH | 3.1 | Normal |
-| Fasting Glucose | 5.1 | Normal |
+
+### Outcome
+
+✅ Successfully Opened
 
 ---
 
 ## Pathology Report 02
 
-### Screenshot
+### Evidence
 
 images/pathology-report-02.png
 
@@ -270,14 +399,16 @@ images/pathology-report-02.png
 | Total Cholesterol | 6.4 | High |
 | LDL Cholesterol | 4.1 | High |
 | Triglycerides | 1.8 | High |
-| HDL Cholesterol | 1.1 | Normal |
-| Fasting Glucose | 4.9 | Normal |
+
+### Outcome
+
+✅ Successfully Opened
 
 ---
 
 ## Pathology Report 03
 
-### Screenshot
+### Evidence
 
 images/pathology-report-03.png
 
@@ -287,59 +418,35 @@ images/pathology-report-03.png
 |--------|--------|---------|
 | White Cell Count | 11.8 | High |
 | Haemoglobin | 13.9 | Normal |
-| Platelet Count | 246 | Normal |
-| Fasting Glucose | 5.4 | Normal |
 | Creatinine | 88 | Normal |
+
+### Outcome
+
+✅ Successfully Opened
 
 ---
 
-# Phase 5: Database Information Exposure
+# PDF Recovery Summary
 
-## Database Backup Discovery
+| Document | Status |
+|-----------|---------|
+| Pathology Report 01 | ✅ Recovered |
+| Pathology Report 02 | ✅ Recovered |
+| Pathology Report 03 | ✅ Recovered |
 
-During the assessment, a SQL database backup containing internal organisational information was identified.
+### Milestone Result
 
-### Screenshot
-
-images/database-backup.png
-
-### Observed Information
-
-The displayed database structure contained information relating to:
-
-- Staff names
-- Email addresses
-- Phone numbers
-- National ID numbers
-- Departments
-- Job titles
-- Salary information
-- Employment dates
-- Shareholder information
-
-### Security Impact
-
-If publicly accessible, this information could lead to:
-
-- Disclosure of confidential business data
-- Exposure of employee information
-- Increased phishing risk
-- Privacy violations
-- Reputational damage
-
-### Result
-
-✅ Milestone 3 Completed
+✅ Milestone 2 Completed
 
 ---
 
 # Findings Summary
 
-| Finding ID | Finding | Severity |
-|------------|----------|----------|
+| ID | Finding | Severity |
+|----|----------|----------|
 | F-01 | Authentication Input Validation Weakness | Medium |
 | F-02 | Weak PDF Password Protection | Medium |
-| F-03 | Potential Database Backup Exposure | High |
+| F-03 | Directory Exposure and Information Disclosure | Medium |
 
 ---
 
@@ -347,52 +454,51 @@ If publicly accessible, this information could lead to:
 
 ## Authentication Security
 
-- Implement parameterised SQL queries.
-- Validate user input on the server side.
-- Use generic authentication error messages.
-- Enable account monitoring and rate limiting.
+- Implement parameterised queries.
+- Validate all user input server-side.
+- Use generic authentication failure messages.
+- Apply rate limiting on login attempts.
 
 ## Document Security
 
-- Eliminate weak document passwords.
-- Implement stronger encryption standards.
-- Restrict document access through authenticated portals.
+- Avoid weak or commonly used passwords.
+- Enforce stronger document protection.
+- Restrict document access using authentication controls.
 - Monitor document downloads.
 
-## Database Security
+## Infrastructure Security
 
-- Remove backups from publicly accessible locations.
-- Encrypt database backups.
-- Restrict access to authorised personnel.
-- Monitor access to backup files.
-- Implement secure backup retention policies.
+- Disable directory listing where unnecessary.
+- Remove sensitive files from public web directories.
+- Restrict access to configuration and source control files.
+- Continuously monitor exposed services.
 
 ---
 
 # Lessons Learned
 
-This project provided practical experience in:
+This assessment provided practical experience in:
 
-- Directory enumeration
-- Web application reconnaissance
-- Authentication assessment
-- Input validation weaknesses
-- Password recovery techniques
-- PDF document security
-- Information disclosure analysis
-- Risk assessment
-- Professional security reporting
+- Reconnaissance
+- DNS Enumeration
+- Web Technology Fingerprinting
+- Directory Enumeration
+- robots.txt Analysis
+- Authentication Assessment
+- PDF Password Recovery
+- Information Disclosure Analysis
+- Security Reporting
 
 ---
 
 # Milestone Summary
 
-| Milestone | Description | Status |
-|------------|-------------|---------|
-| M1 | Access Patient Portal | ✅ Completed |
-| M2 | Recover Protected PDFs | ✅ Completed |
-| M3 | Identify Sensitive Information Exposure | ✅ Completed |
-| M4 | Produce Security Report | ✅ Completed |
+| Milestone | Status |
+|------------|---------|
+| M1 - Discover Patient Reports | ✅ Completed |
+| M2 - Recover Protected PDFs | ✅ Completed |
+| M3 - Assess Information Exposure | ✅ Completed |
+| M4 - Produce Security Report | ✅ Completed |
 
 ---
 
@@ -404,24 +510,26 @@ NETWORKWALKS-WK4-MEDIROZA/
 ├── README.md
 │
 └── images/
-    ├── gobuster-results.png
+    ├── nmap-scan.png
+    ├── whois-lookup.png
+    ├── nslookup-results.png
     ├── robots-txt.png
-    ├── login-page.png
-    ├── patient-portal.png
-    ├── my-lab-reports.png
+    ├── waf-detection.png
+    ├── whatweb-scan.png
+    ├── gobuster-scan.png
+    ├── patient-directory.png
     ├── pdfcrack-results.png
     ├── pathology-report-01.png
     ├── pathology-report-02.png
-    ├── pathology-report-03.png
-    └── database-backup.png
+    └── pathology-report-03.png
 ```
 
 ---
 
 # Conclusion
 
-The Mediroza General Hospital assessment successfully achieved all assigned objectives. Reconnaissance identified several application resources, authentication testing resulted in access to the patient portal, and password recovery techniques enabled the successful decryption and verification of three protected pathology reports.
+The Mediroza General Hospital assessment successfully achieved the objectives defined for the exercise. Reconnaissance activities identified exposed services, application technologies, and hidden directories. Further investigation led to the discovery of patient report resources and recovery of three encrypted pathology reports.
 
-The assessment also identified potentially sensitive organisational information contained within a database backup. Collectively, these findings highlight the importance of secure authentication mechanisms, strong document protection controls, and proper handling of sensitive organisational data.
+Password recovery demonstrated the risks associated with weak document protection mechanisms, while directory exposure highlighted the importance of securing publicly accessible resources.
 
-The project provided valuable practical experience in web application security assessment, document security analysis, information disclosure assessment, and professional cybersecurity reporting.
+The assessment reinforced key cybersecurity concepts including reconnaissance, enumeration, information disclosure analysis, document security, and professional reporting practices.
