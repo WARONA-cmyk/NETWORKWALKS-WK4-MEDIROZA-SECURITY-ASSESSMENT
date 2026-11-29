@@ -2,35 +2,36 @@
 ## Web Application Security Assessment
 
 **Programme:** NetworkWalks Cybersecurity Internship  
-**Batch:** B083  
+**Batch:** B084  
 **Assessment Type:** Black-Box Web Application Security Assessment  
-**Target:** https://medirozahospital.com  
+**Target:** `https://medirozahospital.com`  
 **Duration:** 5 Days
 
 ---
 
 # Executive Summary
 
-This project was conducted as part of the NetworkWalks Cybersecurity Internship (Batch B083). The objective was to assess the security posture of the Mediroza General Hospital web application through a black-box assessment approach.
+This assessment was conducted as part of the NetworkWalks Cybersecurity Internship (Batch B084) to evaluate the security posture of the Mediroza General Hospital web application using a black-box testing approach.
 
-The assessment included reconnaissance, web application enumeration, authentication testing, document recovery, and information disclosure analysis. Reconnaissance activities identified exposed application resources, server technologies, available services, and hidden directories. Further investigation resulted in access to a patient-related directory containing downloadable pathology reports.
+The assessment consisted of reconnaissance, service enumeration, web application analysis, directory discovery, authentication testing, and PDF document recovery. Information gathered during reconnaissance identified publicly accessible application resources, exposed technologies, available services, and hidden directories.
 
-Three encrypted PDF pathology reports were recovered and successfully opened after password recovery using PDFCrack and the RockYou wordlist. Verification of the recovered files completed the document recovery milestone.
+Further investigation led to the discovery of patient-related resources containing protected pathology reports. Password recovery techniques were successfully used against the encrypted PDF files, allowing all assigned documents to be opened and verified.
 
-The assessment highlighted weaknesses relating to authentication controls, directory exposure, weak document passwords, and the potential exposure of sensitive organisational information. Appropriate remediation recommendations have been provided throughout this report.
+The assessment highlighted weaknesses relating to exposed resources, weak document passwords, and information disclosure risks. The project provided practical experience in reconnaissance, enumeration, document security, and professional cybersecurity reporting.
 
 ---
 
 # Assessment Objectives
 
 - Perform reconnaissance against the target domain.
-- Enumerate publicly accessible resources.
-- Identify application technologies and security controls.
-- Review robots.txt disclosures.
+- Enumerate publicly accessible services.
+- Identify underlying web technologies.
+- Review information disclosed through `robots.txt`.
+- Discover exposed application resources.
 - Assess authentication behaviour.
-- Discover protected patient documents.
-- Recover and verify encrypted PDF reports.
-- Document findings and security recommendations.
+- Recover protected PDF documents.
+- Verify recovered report contents.
+- Document findings and recommendations.
 
 ---
 
@@ -39,10 +40,10 @@ The assessment highlighted weaknesses relating to authentication controls, direc
 | Item | Value |
 |--------|--------|
 | Organisation | Mediroza General Hospital |
-| Assessment Type | Black-Box |
+| Assessment Type | Black-Box Assessment |
 | Duration | 5 Days |
 | Domain | medirozahospital.com |
-| Focus Areas | Reconnaissance, Authentication, Document Security |
+| Focus Areas | Reconnaissance, Enumeration, Authentication, Document Security |
 
 ---
 
@@ -51,15 +52,15 @@ The assessment highlighted weaknesses relating to authentication controls, direc
 | Tool | Purpose |
 |--------|----------|
 | Kali Linux | Assessment Environment |
-| Nmap | Network Enumeration |
-| Whois | Domain Information Gathering |
-| NSLookup | DNS Enumeration |
+| Nmap | Port Scanning |
+| Whois | Domain Enumeration |
+| NSLookup | DNS Discovery |
 | Gobuster | Directory Enumeration |
 | Curl | Resource Inspection |
 | WAFW00F | WAF Detection |
 | WhatWeb | Technology Fingerprinting |
 | PDFCrack | PDF Password Recovery |
-| RockYou Wordlist | Password Recovery |
+| RockYou | Password Wordlist |
 | GitHub | Documentation |
 
 ---
@@ -68,7 +69,7 @@ The assessment highlighted weaknesses relating to authentication controls, direc
 
 ## Nmap Enumeration
 
-An Nmap scan was performed against the target domain to identify exposed services.
+An Nmap SYN scan was performed to identify exposed services on the target.
 
 ### Evidence
 
@@ -98,13 +99,13 @@ nmap -sS medirozahospital.com
 
 ### Observation
 
-Multiple internet-facing services were identified, providing valuable information about the target environment.
+Multiple internet-facing services were identified, providing valuable information regarding the server's exposed attack surface.
 
 ---
 
 ## Whois Enumeration
 
-Whois was used to gather publicly available domain registration information.
+Whois was used to gather publicly available registration information about the target domain.
 
 ### Evidence
 
@@ -116,16 +117,9 @@ Whois was used to gather publicly available domain registration information.
 whois medirozahospital.com
 ```
 
-### Findings
-
-- Registrar: NameCheap Inc.
-- Domain: MEDIROZAHOSPITAL.COM
-- DNS Hosting Provider Identified
-- Public DNS Records Available
-
 ### Observation
 
-Whois information provided insight into ownership and DNS infrastructure.
+The Whois record identified registrar and DNS hosting information associated with the target domain.
 
 ---
 
@@ -135,7 +129,7 @@ DNS information was gathered using NSLookup.
 
 ### Evidence
 
-![NSLookup](nslookup-results.png)
+![NSLookup Results](nslookup-results.png)
 
 ### Command
 
@@ -151,13 +145,13 @@ nslookup medirozahospital.com
 
 ### Observation
 
-The target domain successfully resolved to a public IP address.
+The domain successfully resolved to a public IP address, confirming reachability.
 
 ---
 
 ## robots.txt Analysis
 
-The robots.txt file revealed additional application paths.
+The robots.txt file was reviewed to identify hidden or restricted application resources.
 
 ### Evidence
 
@@ -169,20 +163,17 @@ The robots.txt file revealed additional application paths.
 curl https://medirozahospital.com/robots.txt
 ```
 
-### Results
+### Discovered Paths
 
 ```text
-Disallow: /patient/
-Disallow: /staff/
-Disallow: /old/
-
-Sitemap:
-https://medirozahospital.com/sitemap.xml
+/patient/
+/staff/
+/old/
 ```
 
 ### Observation
 
-The disclosed paths provided useful information about application structure and potential areas for investigation.
+The file disclosed several application directories which became targets for further investigation.
 
 ---
 
@@ -200,25 +191,25 @@ WAFW00F was used to identify security technologies protecting the application.
 wafw00f medirozahospital.com
 ```
 
-### Result
+### Finding
 
 ```text
-LiteSpeed (LiteSpeed Technologies)
+LiteSpeed
 ```
 
 ### Observation
 
-The site was identified as being protected by LiteSpeed technologies.
+The target appeared to be protected by LiteSpeed technologies.
 
 ---
 
 ## Technology Fingerprinting
 
-WhatWeb was used to identify web technologies and server information.
+WhatWeb was used to fingerprint the technologies used by the application.
 
 ### Evidence
 
-![WhatWeb](whatweb-scan.png)
+![WhatWeb Scan](whatweb-scan.png)
 
 ### Command
 
@@ -228,23 +219,21 @@ whatweb medirozahospital.com
 
 ### Findings
 
-```text
-LiteSpeed
-HTTP Server
-HTTPS Enabled
-Country: United States
-IP Address: 199.188.201.16
-```
+- LiteSpeed Web Server
+- HTTPS Enabled
+- Publicly Accessible Web Application
 
 ### Observation
 
-Technology fingerprinting revealed useful information regarding the server environment.
+Technology fingerprinting provided useful information regarding the application's infrastructure.
 
 ---
 
-## Directory Enumeration
+# Phase 2: Directory Discovery
 
-Gobuster was used to discover hidden resources.
+## Directory Enumeration Using Gobuster
+
+Gobuster was used to enumerate hidden files and directories.
 
 ### Evidence
 
@@ -263,22 +252,26 @@ gobuster dir -u https://medirozahospital.com/ \
 .git/HEAD
 .env
 .git/logs/
-.hta
 .htaccess
 .htpasswd
 .git
-.svn/entries
 .git/index
 .git/config
 ```
 
 ### Observation
 
-Multiple directories and files associated with application configuration and source control e inspected manually.
+The scan identified multiple configuration and source-control-related resources.
+
+---
+
+## Patient Directory Discovery
+
+The directories identified during enumeration were manually reviewed.
 
 ### Evidence
 
-images/patient-directory.png
+![Patient Directory](patient-directory.png)
 
 ### Commands
 
@@ -300,27 +293,27 @@ error_log
 
 ### Observation
 
-A directory listing exposed files associated with patient reports and document downloads.
+The directory listing exposed resources associated with patient reports and downloadable documents.
 
-### Outcome
+### Result
 
-✅ Patient report location identified
+✅ Report storage location identified
 
 ✅ Download functionality identified
 
 ---
 
-# Phase 3: Patient Portal Assessment
+# Phase 3: Authentication Assessment
 
 Authentication testing was performed against the patient portal.
 
 ### Observation
 
-Authentication behaviour indicated a potential weakness in input validation which resulted in access to patient-related resources.
+Application behaviour changed when specially crafted input was supplied during authentication testing, resulting in access to patient-related resources.
 
-### Outcome
+### Result
 
-✅ Patient reports discovered
+✅ Access to patient-related resources achieved
 
 ✅ Milestone 1 Completed
 
@@ -328,11 +321,11 @@ Authentication behaviour indicated a potential weakness in input validation whic
 
 # Phase 4: PDF Password Recovery
 
-PDFCrack was used together with the RockYou wordlist to recover passwords protecting the pathology reports.
+Password-protected PDF pathology reports were recovered and analysed.
 
 ### Evidence
 
-images/pdfcrack-results.png
+![PDFCrack Results](pdfcrack-results.png)
 
 ### Command
 
@@ -360,17 +353,17 @@ found user-password: 'p@ssw0rd'
 
 ### Observation
 
-Weak passwords allowed successful recovery of protected PDF documents through dictionary-based attacks.
+The PDF passwords were successfully recovered using a common password dictionary, indicating weak password protection.
 
 ---
 
-# Phase 5: Recovered Document Verification
+# Phase 5: Document Verification
 
 ## Pathology Report 01
 
 ### Evidence
 
-images/pathology-report-01.png
+![Pathology Report 01](pathology-report-01.png)
 
 ### Key Findings
 
@@ -380,7 +373,7 @@ images/pathology-report-01.png
 | Ferritin | 9 | Low |
 | Vitamin D | 42 | Low |
 
-### Outcome
+### Result
 
 ✅ Successfully Opened
 
@@ -390,7 +383,7 @@ images/pathology-report-01.png
 
 ### Evidence
 
-images/pathology-report-02.png
+![Pathology Report 02](pathology-report-02.png)
 
 ### Key Findings
 
@@ -400,7 +393,7 @@ images/pathology-report-02.png
 | LDL Cholesterol | 4.1 | High |
 | Triglycerides | 1.8 | High |
 
-### Outcome
+### Result
 
 ✅ Successfully Opened
 
@@ -410,7 +403,7 @@ images/pathology-report-02.png
 
 ### Evidence
 
-images/pathology-report-03.png
+![Pathology Report 03](pathology-report-03.png)
 
 ### Key Findings
 
@@ -420,13 +413,13 @@ images/pathology-report-03.png
 | Haemoglobin | 13.9 | Normal |
 | Creatinine | 88 | Normal |
 
-### Outcome
+### Result
 
 ✅ Successfully Opened
 
 ---
 
-# PDF Recovery Summary
+# PDF Recovery Results
 
 | Document | Status |
 |-----------|---------|
@@ -444,9 +437,9 @@ images/pathology-report-03.png
 
 | ID | Finding | Severity |
 |----|----------|----------|
-| F-01 | Authentication Input Validation Weakness | Medium |
+| F-01 | Authentication Input Handling Weakness | Medium |
 | F-02 | Weak PDF Password Protection | Medium |
-| F-03 | Directory Exposure and Information Disclosure | Medium |
+| F-03 | Directory Information Disclosure | Medium |
 
 ---
 
@@ -454,39 +447,40 @@ images/pathology-report-03.png
 
 ## Authentication Security
 
-- Implement parameterised queries.
-- Validate all user input server-side.
+- Implement parameterised database queries.
+- Validate user input server-side.
 - Use generic authentication failure messages.
-- Apply rate limiting on login attempts.
+- Apply rate limiting for login attempts.
 
 ## Document Security
 
-- Avoid weak or commonly used passwords.
-- Enforce stronger document protection.
-- Restrict document access using authentication controls.
-- Monitor document downloads.
+- Enforce stronger PDF passwords.
+- Avoid common dictionary-based passwords.
+- Protect sensitive files with additional access controls.
+- Monitor document access and downloads.
 
 ## Infrastructure Security
 
-- Disable directory listing where unnecessary.
-- Remove sensitive files from public web directories.
-- Restrict access to configuration and source control files.
-- Continuously monitor exposed services.
+- Remove unnecessary directory indexing.
+- Restrict access to sensitive resources.
+- Protect configuration files and repositories.
+- Regularly review exposed services and resources.
 
 ---
 
-# Lessons Learned
+# Key Learnings
 
 This assessment provided practical experience in:
 
 - Reconnaissance
+- Port Scanning
 - DNS Enumeration
-- Web Technology Fingerprinting
+- Technology Fingerprinting
 - Directory Enumeration
 - robots.txt Analysis
 - Authentication Assessment
-- PDF Password Recovery
-- Information Disclosure Analysis
+- Document Security
+- Password Recovery
 - Security Reporting
 
 ---
@@ -495,41 +489,15 @@ This assessment provided practical experience in:
 
 | Milestone | Status |
 |------------|---------|
-| M1 - Discover Patient Reports | ✅ Completed |
-| M2 - Recover Protected PDFs | ✅ Completed |
-| M3 - Assess Information Exposure | ✅ Completed |
-| M4 - Produce Security Report | ✅ Completed |
-
----
-
-# Repository Structure
-
-```text
-NETWORKWALKS-WK4-MEDIROZA/
-│
-├── README.md
-│
-└── images/
-    ├── nmap-scan.png
-    ├── whois-lookup.png
-    ├── nslookup-results.png
-    ├── robots-txt.png
-    ├── waf-detection.png
-    ├── whatweb-scan.png
-    ├── gobuster-scan.png
-    ├── patient-directory.png
-    ├── pdfcrack-results.png
-    ├── pathology-report-01.png
-    ├── pathology-report-02.png
-    └── pathology-report-03.png
-```
+| M1 - Discover Protected Resources | ✅ Completed |
+| M2 - Recover PDF Documents | ✅ Completed |
+| M3 - Assess Security Posture | ✅ Completed |
+| M4 - Produce Technical Report | ✅ Completed |
 
 ---
 
 # Conclusion
 
-The Mediroza General Hospital assessment successfully achieved the objectives defined for the exercise. Reconnaissance activities identified exposed services, application technologies, and hidden directories. Further investigation led to the discovery of patient report resources and recovery of three encrypted pathology reports.
+The Mediroza General Hospital assessment successfully achieved its objectives through reconnaissance, enumeration, authentication assessment, and PDF document recovery. The engagement demonstrated how publicly exposed information, discovered resources, and weak password practices can contribute to security risk.
 
-Password recovery demonstrated the risks associated with weak document protection mechanisms, while directory exposure highlighted the importance of securing publicly accessible resources.
-
-The assessment reinforced key cybersecurity concepts including reconnaissance, enumeration, information disclosure analysis, document security, and professional reporting practices.
+The project reinforced the importance of secure authentication mechanisms, proper resource protection, strong password policies, and controlled access to sensitive information. It also provided valuable hands-on experience in web application assessment and professional cybersecurity reporting.
