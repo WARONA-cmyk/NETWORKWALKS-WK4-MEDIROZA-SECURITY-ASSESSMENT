@@ -72,7 +72,7 @@ An Nmap scan was performed against the target domain to identify exposed service
 
 ### Evidence
 
-![Nmap Scan](images/nmap-scan.png)
+![Nmap Scan](nmap-scan.png)
 
 ### Command
 
@@ -108,7 +108,7 @@ Whois was used to gather publicly available domain registration information.
 
 ### Evidence
 
-![Whois Lookup](images/whois-lookup.png)
+![Whois Lookup](whois-lookup.png)
 
 ### Command
 
@@ -135,7 +135,7 @@ DNS information was gathered using NSLookup.
 
 ### Evidence
 
-![NSLookup](images/nslookup-results.png)
+![NSLookup](nslookup-results.png)
 
 ### Command
 
@@ -161,7 +161,7 @@ The robots.txt file revealed additional application paths.
 
 ### Evidence
 
-![robots.txt](images/robots-txt.png)
+![robots.txt](robots-txt.png)
 
 ### Command
 
@@ -192,7 +192,7 @@ WAFW00F was used to identify security technologies protecting the application.
 
 ### Evidence
 
-![WAF Detection](images/waf-detection.png)
+![WAF Detection](waf-detection.png)
 
 ### Command
 
@@ -218,7 +218,7 @@ WhatWeb was used to identify web technologies and server information.
 
 ### Evidence
 
-![WhatWeb](images/whatweb-scan.png)
+![WhatWeb](whatweb-scan.png)
 
 ### Command
 
@@ -248,7 +248,7 @@ Gobuster was used to discover hidden resources.
 
 ### Evidence
 
-![Gobuster Scan](images/gobuster-scan.png)
+![Gobuster Scan](gobuster-scan.png)
 
 ### Command
 
